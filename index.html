@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cash Grab</title>
+<meta name="description" content="A two-player money game for two phones. Rock paper scissors decides who starts, then take turns opening envelopes. No sign-up needed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#5b0f1f;--bg2:#430a16;--ink:#fff7ee;--dim:#f3c9cf;--gold:#ffd23f;--gold2:#e8b21c;--seal:#c8102e;--p0:#ff6fae;--p1:#3fd6ec;--good:#ffd23f;--bad:#ff8a7a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{background:var(--bg2);overflow-x:clip}
+[hidden]{display:none!important}
+body{background:radial-gradient(120% 80% at 50% 0%,#7a1830 0%,var(--bg) 55%,var(--bg2) 100%) fixed;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;letter-spacing:.01em;margin:0;line-height:1.05}
+h1{font-size:clamp(32px,7vw,48px);color:var(--gold);text-shadow:0 3px 0 #8a1020}
+h2{font-size:clamp(22px,4.5vw,30px)}
+button{font:800 16px Nunito,sans-serif;min-height:44px;padding:10px 18px;border-radius:12px;border:0;background:var(--gold);color:#3a0710;cursor:pointer;box-shadow:0 4px 0 var(--gold2)}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 var(--gold2)}
+button:focus-visible,input:focus-visible,.t:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.ghost{background:transparent;color:var(--dim);box-shadow:none;border:1px solid #ffffff40}
+button:disabled{opacity:.45;cursor:default}
+input{font:16px Nunito,sans-serif;min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid #ffffff40;background:#00000030;color:var(--ink);width:100%}
+.wrap{max-width:900px;margin:0 auto;padding:16px max(16px,4vw) 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#status{color:var(--dim);font-weight:700}
+.score{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:16px 0}
+.pl{border-radius:16px;padding:12px 14px;background:#00000038;border:3px solid transparent;position:relative}
+.pl.on{border-color:var(--c);box-shadow:0 0 0 4px #ffffff14,0 0 24px -4px var(--c)}
+.pl .nm{font-weight:800;color:var(--c);display:flex;gap:6px;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pl .m{font-family:"Lilita One",Impact,sans-serif;font-size:clamp(30px,8vw,46px);line-height:1.1}
+.pl .tag{font-size:13px;color:var(--dim);font-weight:700}
+.shield{display:inline-block;font-size:13px;background:#ffffff22;border-radius:99px;padding:1px 8px;color:#fff}
+.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.15)}}
+#stage{min-height:300px}
+.panel{background:#00000030;border-radius:18px;padding:18px;display:grid;gap:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.seat{border:2px dashed #ffffff40;border-radius:14px;padding:14px;display:grid;gap:8px}
+.seat.full{border-style:solid;border-color:var(--c)}
+.seat b{color:var(--c)}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,1.4vw,12px)}
+.t .seal{font-size:clamp(12px,3vw,22px)}
+@media(max-width:520px){.t.open .k{font-size:12px}.t.open .w{font-size:10px}}
+#weigh{text-align:center;margin-bottom:16px;overflow:hidden}
+.scale{position:relative;height:300px;width:100%;max-width:560px;margin:6px auto 0}
+.post{position:absolute;left:50%;top:44px;bottom:16px;width:14px;margin-left:-7px;background:linear-gradient(90deg,#a8780a,#ffe27a,#a8780a);border-radius:6px}
+.scale::after{content:"";position:absolute;left:50%;bottom:0;width:170px;height:22px;margin-left:-85px;background:linear-gradient(#ffe27a,#a8780a);border-radius:14px 14px 6px 6px;box-shadow:0 6px 10px #0006}
+.beam{position:absolute;left:20%;right:20%;top:40px;height:10px;background:linear-gradient(#ffe27a,#c9930f);border-radius:6px;transform:rotate(var(--a,0deg));transition:transform 1.6s cubic-bezier(.3,1.4,.5,1)}
+.pivot{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff4a5c,var(--seal) 60%,#7d0618)}
+.pan{position:absolute;top:4px;width:min(150px,38vw);height:160px;transform-origin:50% 0;transform:translateX(-50%) rotate(calc(-1 * var(--a,0deg)));transition:transform 1.6s cubic-bezier(.3,1.4,.5,1)}
+.pan.l{left:0}.pan.r{left:100%}
+.pan svg{position:absolute;left:0;top:0;width:100%;height:100px}
+.tray{position:absolute;left:0;right:0;top:100px;height:14px;border-radius:0 0 60px 60px;background:linear-gradient(#ffe27a,#b8860b);box-shadow:0 4px 0 #0004}
+.lbl{position:absolute;left:-10px;right:-10px;top:120px;font-weight:800;color:var(--c);font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lbl b{display:block;color:var(--ink);font:400 22px/1.1 "Lilita One",sans-serif}
+.stack{position:absolute;left:18%;right:18%;bottom:60px;display:flex;flex-direction:column-reverse;opacity:0;transition:translate 1.3s cubic-bezier(.2,.8,.3,1),opacity .5s}
+.pan.l .stack{translate:-45vw -60px}.pan.r .stack{translate:45vw -60px}
+#weigh.go .stack{translate:0 0;opacity:1}
+.stack i{display:block;height:7px;margin-top:1px;border-radius:2px;background:linear-gradient(90deg,#2f8f4e,#7fd69a 50%,#2f8f4e);box-shadow:inset 0 0 0 1px #1c5e31}
+.verdict{min-height:96px;display:grid;gap:10px;justify-items:center;align-content:start}
+.verdict h2{animation:pop .5s}
+.t{aspect-ratio:4/3;border-radius:8px;position:relative;background:linear-gradient(160deg,#ffe27a,var(--gold) 60%,var(--gold2));box-shadow:0 5px 0 #9a6a00,0 8px 14px #0006;border:0;padding:0;min-height:0;overflow:hidden}
+.t::before{content:"";position:absolute;inset:0 0 40% 0;background:linear-gradient(#f7c42a,#eab21e);clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 2px 0 #b98a0a)}
+.t .seal{position:absolute;left:50%;top:60%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff4a5c,var(--seal) 60%,#7d0618);display:grid;place-items:center;font:400 clamp(14px,3.6vw,24px)/1 "Lilita One",sans-serif;color:#ffd9de;box-shadow:0 2px 0 #5a0412}
+.t.live{cursor:pointer}
+.t.live:hover{transform:translateY(-3px)}
+.t:not(.live):not(.open){cursor:default;filter:saturate(.75)}
+.t.open{background:#2a0610;box-shadow:inset 0 0 0 3px var(--c);display:grid;place-items:center;text-align:center;padding:4px;cursor:default}
+.t.open::before{display:none}
+.t.open .k{font:400 clamp(12px,2.8vw,21px)/1 "Lilita One",sans-serif;color:var(--kc)}
+.t.open .w{font-size:12px;color:var(--c);font-weight:800;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
+.t.fresh{animation:flip .5s}
+@keyframes flip{0%{transform:rotateY(90deg)}100%{transform:none}}
+.msg{font-weight:800;font-size:18px;text-align:center;min-height:28px;margin:14px 0 6px}
+.hands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hand{display:grid;gap:6px;justify-items:center;padding:12px 6px;background:#ffffff12;color:var(--ink);box-shadow:0 4px 0 #00000055;border-radius:16px}
+.hand svg{width:min(80px,100%);height:auto}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;text-align:center}
+.vs svg{width:min(110px,100%);height:auto}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:6px 18px;font-size:15px}
+.legend div{display:flex;gap:10px;align-items:baseline}
+.legend b{font-family:"Lilita One",sans-serif;font-weight:400;font-size:18px;min-width:78px;color:var(--kc)}
+.legend span{color:var(--dim)}
+details{margin-top:22px;background:#00000026;border-radius:14px;padding:10px 16px}
+summary{cursor:pointer;font-weight:800;min-height:32px}
+#log{margin:8px 0 0;padding-left:20px;color:var(--dim);font-size:15px}
+#log li{margin:2px 0}
+#over{position:fixed;inset:0;display:none;place-items:center;background:#1a0208cc;padding:20px;z-index:9}
+#over.show{display:grid}
+.card{background:linear-gradient(160deg,#ffe27a,var(--gold));color:#3a0710;border-radius:22px;padding:26px 22px;max-width:380px;width:100%;text-align:center;display:grid;gap:10px;box-shadow:0 10px 0 #9a6a00,0 20px 40px #0008;animation:pop .45s}
+.card .big{font-size:clamp(44px,13vw,64px);color:#8a0b1e}
+.card p{margin:0;font-weight:700}
+.card button{background:#8a0b1e;color:#fff;box-shadow:0 4px 0 #4c0611}
+.note{font-size:14px;color:var(--dim)}
+.err{color:#ffd0c8;font-weight:700}
+footer{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style>
+.share{display:flex;gap:8px;flex-wrap:wrap}
+.share input{flex:1 1 220px;font-size:15px}
+.code{font:400 30px/1 "Lilita One",sans-serif;letter-spacing:.08em;color:var(--gold)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#888;margin-right:6px;vertical-align:middle}
+.dot.on{background:#7ff0c8}.dot.wait{background:var(--gold)}.dot.off{background:#ff5a6e}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Cash Grab</h1>
+    <div id="status"><span class="dot off"></span>Not connected</div>
+  </header>
+
+  <div class="score" id="score"></div>
+
+  <div id="landing" class="panel">
+    <h2 id="landTitle">Play Cash Grab</h2>
+    <label for="nm">Your name</label>
+    <input id="nm" maxlength="16" autocomplete="nickname" placeholder="e.g. Sam">
+    <div class="row">
+      <button id="hostBtn">Start a new table</button>
+      <button id="joinBtn" hidden>Join the table</button>
+    </div>
+    <p class="note" id="landNote">One of you starts a table and sends the link to the other. No accounts or sign-ups.</p>
+  </div>
+
+  <div id="weigh" class="panel" hidden></div>
+  <div id="stage"></div>
+
+  <details id="what">
+    <summary>What could be in the envelopes</summary>
+    <p class="note">There are 36 envelopes on the table and these are all of them, but only 25 get opened. What's inside each one isn't decided until it's opened, so nobody can peek.</p>
+    <div class="legend" id="legend"></div>
+  </details>
+
+  <details id="hist">
+    <summary>What's happened so far</summary>
+    <ol id="log"></ol>
+  </details>
+
+  <footer id="foot" hidden>
+    <button class="ghost" id="reset">Restart the game</button>
+    <button class="ghost" id="leave">Leave the table</button>
+  </footer>
+</div>
+
+<div id="over" role="dialog" aria-modal="true" aria-live="polite"><div class="card" id="card"></div></div>
+
+<script src="peerjs.min.js"></script>
+<script>
+{
+const START=50, N=36, MAXP=25, PREFIX='cashgrab-v1-';
+const K={
+  add25:{t:'+$25',d:'Add $25 to your pile',n:2,c:'#ffd23f'},
+  add50:{t:'+$50',d:'Add $50 to your pile',n:3,c:'#ffd23f'},
+  add100:{t:'+$100',d:'Add $100 to your pile',n:3,c:'#ffd23f'},
+  add250:{t:'+$250',d:'Add $250 to your pile',n:2,c:'#ffd23f'},
+  add500:{t:'+$500',d:'Add $500 to your pile',n:1,c:'#ffe98a'},
+  add1000:{t:'Jackpot',d:'Add $1,000 to your pile',n:1,c:'#fff3b0'},
+  pct25:{t:'+25%',d:'Add 25% of your current total',n:2,c:'#ffd23f'},
+  pct50:{t:'+50%',d:'Add 50% of your current total',n:2,c:'#ffd23f'},
+  dbl:{t:'×2',d:'Double your total',n:1,c:'#ffe98a'},
+  x3:{t:'×3',d:'Triple your total',n:1,c:'#fff3b0'},
+  hit25:{t:'−25%',d:'Knock 25% off the other player',n:2,c:'#ff8a7a',atk:1},
+  hit50:{t:'−50%',d:'Knock 50% off the other player',n:2,c:'#ff8a7a',atk:1},
+  steal50:{t:'Steal $50',d:'Take $50 from the other player',n:1,c:'#ff8a7a',atk:1},
+  steal100:{t:'Steal $100',d:'Take $100 from the other player',n:2,c:'#ff8a7a',atk:1},
+  pick25:{t:'Pickpocket',d:'Take 25% of the other player\'s total',n:1,c:'#ff8a7a',atk:1},
+  swap:{t:'Swap',d:'Swap totals with the other player',n:1,c:'#c9a6ff',atk:1},
+  tax50:{t:'−$50',d:'You lose $50',n:1,c:'#ff5a6e'},
+  tax100:{t:'−$100',d:'You lose $100',n:2,c:'#ff5a6e'},
+  half:{t:'Halve',d:'You lose half your total',n:1,c:'#ff5a6e'},
+  lose75:{t:'−75%',d:'You lose 75% of your total',n:1,c:'#ff5a6e'},
+  again:{t:'Go again',d:'Open another envelope straight away',n:2,c:'#7ff0c8'},
+  shield:{t:'Shield',d:'Blocks the next attack on you',n:2,c:'#7fd0ff'}
+};
+const HANDS={
+  rock:'<svg viewBox="0 0 100 80"><ellipse cx="50" cy="72" rx="34" ry="6" fill="#0004"/><path d="M18 46c-4-18 10-34 30-34 22 0 38 12 36 32-1 18-16 26-34 26-18 0-30-8-32-24z" fill="#9a8c86"/><path d="M26 40c4-12 16-20 30-18" stroke="#c9bdb6" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M40 60c10 4 24 2 32-6" stroke="#6e625d" stroke-width="4" fill="none" stroke-linecap="round"/></svg>',
+  paper:'<svg viewBox="0 0 100 80"><ellipse cx="50" cy="74" rx="32" ry="5" fill="#0004"/><path d="M24 8h40l14 14v50H24z" fill="#fffdf6"/><path d="M64 8v14h14z" fill="#e3dccb"/><path d="M33 32h34M33 42h34M33 52h26" stroke="#c9c1ae" stroke-width="3" stroke-linecap="round"/></svg>',
+  scissors:'<svg viewBox="0 0 100 80"><ellipse cx="50" cy="74" rx="30" ry="5" fill="#0004"/><path d="M44 44L86 10" stroke="#dfe6ea" stroke-width="7" stroke-linecap="round"/><path d="M44 36L86 70" stroke="#c4ced4" stroke-width="7" stroke-linecap="round"/><circle cx="28" cy="26" r="12" fill="none" stroke="#3fd6ec" stroke-width="7"/><circle cx="28" cy="56" r="12" fill="none" stroke="#3fd6ec" stroke-width="7"/><circle cx="46" cy="40" r="3" fill="#56636b"/></svg>'
+};
+const BEATS={rock:'scissors',paper:'rock',scissors:'paper'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>'$'+Math.round(v).toLocaleString();
+const COL=['var(--p0)','var(--p1)'];
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+// ---------- state ----------
+let S=null, me=-1, mode=null, code=null, peer=null, conn=null, link='off', err='', lastKey=null, retryT=null;
+const hashCode=()=>(location.hash.slice(1).toLowerCase().match(/^[a-z0-9]{4,12}$/)||[])[0]||null;
+const myName=()=>$('nm').value.trim().slice(0,16);
+const name=i=>(S&&S.names[i])||(i===me?'You':'Player '+(i+1));
+const gameUrl=()=>location.href.split('#')[0]+'#'+code;
+
+$('nm').value=ls.get('cg-name')||'';
+$('nm').addEventListener('input',()=>ls.set('cg-name',$('nm').value));
+$('legend').innerHTML=Object.values(K).map(k=>`<div style="--kc:${k.c}"><b>${k.t}</b><span>${k.d} · ${k.n} of these</span></div>`).join('');
+
+function blank(names){
+  return {phase:'lobby',names:names||['',''],g:Date.now(),r:1,picks:[null,null],money:[START,START],shield:[0,0],turn:0,
+    opened:Array(N).fill(null),bag:Object.fromEntries(Object.entries(K).map(([k,v])=>[k,v.n])),log:[],last:null,seq:0};
+}
+const rpsWinner=()=>{const p=S.picks;if(!p[0]||!p[1])return null;return p[0]===p[1]?-1:BEATS[p[0]]===p[1]?0:1};
+
+// ---------- game rules (run on the host's phone) ----------
+function act(seat,a){
+  if(!S||!a)return;
+  const o=1-seat;
+  switch(a.type){
+    case 'name':S.names[seat]=String(a.n||'').slice(0,16);break;
+    case 'start':
+      if(!S.names[0]||!S.names[1]||!(conn&&conn.open))return;
+      S=Object.assign(blank(S.names),{phase:'rps'});break;
+    case 'hand':
+      if(S.phase!=='rps'||S.picks[seat]||!HANDS[a.h])return;
+      S.picks[seat]=a.h;break;
+    case 'again':
+      if(S.phase!=='rps'||rpsWinner()!==-1)return;
+      S.r++;S.picks=[null,null];break;
+    case 'begin':
+      if(S.phase!=='rps'||rpsWinner()!==seat)return;
+      S.phase='play';S.turn=seat;S.log=[`${name(seat)} won rock paper scissors and goes first.`];break;
+    case 'open':{
+      const i=a.i|0;
+      if(S.phase!=='play'||S.turn!==seat||i<0||i>=N||S.opened[i])return;
+      const pool=[];for(const [k,c] of Object.entries(S.bag))for(let j=0;j<c;j++)pool.push(k);
+      const k=pool[Math.floor(Math.random()*pool.length)];
+      S.bag[k]--;
+      const m=S.money, A=name(seat), B=name(o);
+      let msg='';
+      if(K[k].atk&&S.shield[o]){S.shield[o]=0;msg=`${B}'s shield blocked it!`}
+      else switch(k){
+        case 'add25':m[seat]+=25;msg=`${A} gets $25.`;break;
+        case 'add50':m[seat]+=50;msg=`${A} gets $50.`;break;
+        case 'add100':m[seat]+=100;msg=`${A} gets $100.`;break;
+        case 'add250':m[seat]+=250;msg=`${A} gets $250.`;break;
+        case 'add500':m[seat]+=500;msg=`${A} gets $500!`;break;
+        case 'add1000':m[seat]+=1000;msg=`JACKPOT! ${A} gets $1,000!`;break;
+        case 'pct25':{const x=Math.round(m[seat]*.25);m[seat]+=x;msg=`${A} gets 25% more: +${money(x)}.`;break}
+        case 'pct50':{const x=Math.round(m[seat]*.5);m[seat]+=x;msg=`${A} gets 50% more: +${money(x)}.`;break}
+        case 'dbl':msg=`${A} doubles up: +${money(m[seat])}.`;m[seat]*=2;break;
+        case 'x3':msg=`${A} triples up: +${money(m[seat]*2)}!`;m[seat]*=3;break;
+        case 'hit25':{const x=Math.round(m[o]*.25);m[o]-=x;msg=`${B} loses 25%: −${money(x)}.`;break}
+        case 'hit50':{const x=Math.round(m[o]*.5);m[o]-=x;msg=`${B} loses half: −${money(x)}.`;break}
+        case 'steal50':{const x=Math.min(50,m[o]);m[o]-=x;m[seat]+=x;msg=`${A} steals ${money(x)} from ${B}.`;break}
+        case 'steal100':{const x=Math.min(100,m[o]);m[o]-=x;m[seat]+=x;msg=`${A} steals ${money(x)} from ${B}.`;break}
+        case 'pick25':{const x=Math.round(m[o]*.25);m[o]-=x;m[seat]+=x;msg=`${A} pickpockets ${money(x)} from ${B}.`;break}
+        case 'swap':[m[0],m[1]]=[m[1],m[0]];msg='Totals swapped!';break;
+        case 'tax50':{const x=Math.min(50,m[seat]);m[seat]-=x;msg=`${A} loses ${money(x)}.`;break}
+        case 'tax100':{const x=Math.min(100,m[seat]);m[seat]-=x;msg=`${A} loses ${money(x)}.`;break}
+        case 'half':{const x=Math.ceil(m[seat]/2);m[seat]-=x;msg=`${A} loses half: −${money(x)}.`;break}
+        case 'lose75':{const x=Math.round(m[seat]*.75);m[seat]-=x;msg=`${A} loses 75%: −${money(x)}.`;break}
+        case 'again':msg=`${A} gets another go!`;break;
+        case 'shield':S.shield[seat]=1;msg=`${A} is shielded from the next attack.`;break;
+      }
+      S.opened[i]={k,by:seat};
+      S.seq++;
+      S.last={idx:i,k,by:seat,msg,seq:S.seq,after:[...m]};
+      S.log=[...S.log,`${A} opened ${K[k].t}. ${msg}`].slice(-40);
+      if(S.opened.filter(x=>x).length>=MAXP){S.phase='over';S.log.push('That was the last pick. Time for the weigh-in!')}
+      else if(k!=='again')S.turn=o;
+      break;
+    }
+    case 'reset':S=blank(S.names);break;
+    default:return;
+  }
+  commit();
+}
+function commit(){
+  ls.set('cg-host',{code,S});
+  sendState();
+  onState();
+}
+function forGuest(){
+  const c=JSON.parse(JSON.stringify(S));
+  if(c.phase==='rps'&&!(c.picks[0]&&c.picks[1])&&c.picks[0])c.picks[0]='chosen';   // don't reveal the host's throw early
+  return c;
+}
+function sendState(){if(mode==='host'&&conn&&conn.open)try{conn.send({t:'state',S:forGuest()})}catch(e){}}
+function doAct(a){
+  if(mode==='host')act(0,a);
+  else if(conn&&conn.open)conn.send({t:'act',a});
+  else{err='Not connected right now. Trying to reconnect…';render()}
+}
+
+// ---------- connection ----------
+function setLink(v){link=v;render()}
+function wire(c){
+  c.on('open',()=>{
+    if(conn!==c)return;
+    clearTimeout(retryT);err='';
+    if(mode==='guest')c.send({t:'hello',n:myName()});
+    else sendState();
+    setLink('on');
+  });
+  c.on('data',d=>{
+    if(conn!==c||!d||typeof d!=='object')return;
+    if(mode==='host'){
+      if(d.t==='hello')act(1,{type:'name',n:d.n});
+      else if(d.t==='act')act(1,d.a);
+    }else if(d.t==='state'&&d.S&&typeof d.S==='object'){S=d.S;onState()}
+  });
+  const lost=()=>{if(conn!==c)return;conn=null;setLink(mode==='host'?'wait':'retry');if(mode==='guest')retry()};
+  c.on('close',lost);c.on('error',lost);
+}
+function makePeer(id){
+  const p=id?new Peer(id,{debug:0}):new Peer({debug:0});
+  p.on('disconnected',()=>setTimeout(()=>{if(peer===p&&!p.destroyed&&p.disconnected)p.reconnect()},2000));
+  return p;
+}
+function startHost(c,saved){
+  mode='host';me=0;code=c;
+  S=saved||blank([myName(),'']);
+  if(myName())S.names[0]=myName();
+  ls.set('cg-host',{code,S});
+  history.replaceState(null,'',location.href.split('#')[0]);
+  openHostPeer();
+  onState();
+}
+function openHostPeer(){
+  setLink('wait');
+  const p=peer=makePeer(PREFIX+code);
+  p.on('connection',c=>{
+    if(conn&&conn.open&&conn!==c){try{conn.close()}catch(e){}}
+    conn=c;wire(c);
+  });
+  p.on('open',()=>{err='';render()});
+  p.on('error',e=>{
+    if(peer!==p)return;
+    if(e.type==='unavailable-id'){err='Reopening your table…';render();p.destroy();setTimeout(()=>{if(peer===p)openHostPeer()},5000)}
+    else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){err="Can't reach the game server. Check your internet.";render();setTimeout(()=>{if(peer===p&&!p.destroyed&&p.disconnected)p.reconnect()},4000)}
+    else{err='Connection problem: '+e.type;render()}
+  });
+}
+function startGuest(c){
+  mode='guest';me=1;code=c;
+  ls.set('cg-guest',code);
+  S=null;
+  const p=peer=makePeer();
+  setLink('retry');
+  p.on('open',connect);
+  p.on('error',e=>{
+    if(peer!==p)return;
+    if(e.type==='peer-unavailable')err="Can't find that table. Make sure the other player has the game open on their phone.";
+    else if(['network','server-error','socket-error','socket-closed'].includes(e.type))err="Can't reach the game server. Check your internet.";
+    else err='Connection problem: '+e.type;
+    conn=null;setLink('retry');retry();
+  });
+  onState();
+}
+function connect(){
+  if(mode!=='guest'||!peer||peer.destroyed)return;
+  if(peer.disconnected){peer.reconnect();return}
+  if(conn&&conn.open)return;
+  const c=peer.connect(PREFIX+code,{reliable:true});
+  conn=c;wire(c);
+  clearTimeout(retryT);retryT=setTimeout(()=>{if(conn===c&&!c.open){try{c.close()}catch(e){}conn=null;connect()}},8000);
+}
+function retry(){clearTimeout(retryT);retryT=setTimeout(connect,3000)}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'||!peer)return;
+  if(peer.disconnected&&!peer.destroyed)peer.reconnect();
+  if(mode==='guest'&&!(conn&&conn.open))connect();
+});
+function leaveTable(){
+  if(mode==='host')ls.del('cg-host');else ls.del('cg-guest');
+  try{peer&&peer.destroy()}catch(e){}
+  location.href=location.href.split('#')[0];
+}
+
+// ---------- drawing ----------
+let shown=[null,null];
+function onState(){
+  const L=S&&S.last, key=L?S.g+':'+L.seq:null;
+  if(key&&lastKey!==null&&key!==lastKey&&S.phase!=='rps')showReveal(L);
+  if(S)lastKey=key||'';
+  render();
+}
+function render(){
+  const playing=!!mode;
+  $('landing').hidden=playing;
+  $('foot').hidden=!playing;
+  const h=hashCode();
+  $('joinBtn').hidden=!h;$('hostBtn').hidden=!!h;
+  if(h){$('landTitle').textContent='You\'ve been invited to a game';$('landNote').textContent='Type your name and tap Join. No accounts or sign-ups.'}
+
+  // status
+  const st=$('status');
+  const dot=link==='on'?'on':link==='wait'?'wait':'off';
+  const other=S&&S.names[1-me]?S.names[1-me]:'the other player';
+  const txt=!mode?'Not at a table yet':link==='on'?`Connected to ${other}`:mode==='host'?`Waiting for ${other}…`:'Connecting…';
+  st.innerHTML=`<span class="dot ${dot}"></span>${esc(txt)}`;
+
+  // scores
+  const m=S&&S.money?S.money:[START,START];
+  $('score').innerHTML=[0,1].map(i=>{
+    const on=S&&S.phase==='play'&&S.turn===i;
+    const tag=on?(i===me?'Your turn':'Their turn'):'';
+    const sh=S&&S.phase==='play'&&S.shield[i]?' <span class="shield">Shield</span>':'';
+    return `<div class="pl${on?' on':''}" style="--c:${COL[i]}"><div class="nm">${esc(name(i))}${i===me?' (you)':''}${sh}</div><div class="m" id="m${i}">${money(m[i])}</div><div class="tag">${tag}&nbsp;</div></div>`;
+  }).join('');
+  [0,1].forEach(i=>{if(shown[i]!==null&&shown[i]!==m[i])$('m'+i)?.classList.add('pop');shown[i]=m[i]});
+
+  let out='';
+  if(!mode)out='';
+  else if(!S)out=`<div class="panel"><h2>Joining the table…</h2><p class="note">This can take a few seconds.</p></div>`;
+  else if(S.phase==='lobby')out=lobbyHTML();
+  else if(S.phase==='rps')out=rpsHTML();
+  else out=boardHTML();
+  if(err)out+=`<p class="err">${esc(err)}</p>`;
+  $('stage').innerHTML=out;
+
+  if(S&&S.phase==='over')weighIn();else{$('weigh').hidden=true;weighKey=null}
+  $('log').innerHTML=(S&&S.log||[]).map(l=>`<li>${esc(l)}</li>`).join('')||'<li>Nothing yet.</li>';
+}
+function lobbyHTML(){
+  const ready=link==='on'&&S.names[0]&&S.names[1];
+  if(mode==='host'&&link!=='on')return `<div class="panel"><h2>Your table is open</h2>
+    <p>Send this link to the person you're playing with. When they open it, you'll be connected.</p>
+    <div class="share"><input id="url" readonly value="${esc(gameUrl())}" aria-label="Game link"><button id="copy">Copy link</button>${navigator.share?'<button id="shareBtn">Share</button>':''}</div>
+    <p class="note">Table code <span class="code">${esc(code)}</span>. Keep this page open on your phone while you play.</p></div>`;
+  if(!ready)return `<div class="panel"><h2>Connecting…</h2><p class="note">Hang on a second.</p></div>`;
+  return `<div class="panel"><h2>${esc(name(0))} vs ${esc(name(1))}</h2><p>You're connected. Settle who goes first.</p><div class="row"><button id="go">Rock paper scissors</button></div></div>`;
+}
+function rpsHTML(){
+  const p=S.picks, w=rpsWinner();
+  if(w!==null){
+    const side=i=>`<div style="color:${COL[i]}">${HANDS[p[i]]}<div><b>${esc(name(i))}</b></div><div class="note">${p[i]}</div></div>`;
+    const act=w<0?`<h2>Tie!</h2><div class="row" style="justify-content:center"><button id="again">Throw again</button></div>`
+      :`<h2 style="color:${COL[w]}">${esc(name(w))} goes first</h2>${me===w?`<div class="row" style="justify-content:center"><button id="begin">Deal the envelopes</button></div>`:`<p class="note">Waiting for ${esc(name(w))} to deal.</p>`}`;
+    return `<div class="panel" style="text-align:center"><div class="vs">${side(0)}<div class="big" style="font-size:28px">vs</div>${side(1)}</div>${act}</div>`;
+  }
+  if(p[me]&&HANDS[p[me]])return `<div class="panel" style="text-align:center"><h2>You threw ${p[me]}</h2><div style="width:110px;margin:auto">${HANDS[p[me]]}</div><p class="note">Waiting for ${esc(name(1-me))} to choose…</p></div>`;
+  return `<div class="panel"><h2>Rock paper scissors</h2>${S.r>1?`<p class="note">Round ${S.r}: it was a tie.</p>`:''}<p>Pick one. ${esc(name(1-me))} won't see it until you've both chosen. Winner opens the first envelope.</p>
+  <div class="hands">${Object.keys(HANDS).map(k=>`<button class="hand" data-hand="${k}">${HANDS[k]}<span>${k[0].toUpperCase()+k.slice(1)}</span></button>`).join('')}</div>
+  ${p[1-me]?`<p class="note">${esc(name(1-me))} has chosen.</p>`:''}</div>`;
+}
+function boardHTML(){
+  const myTurn=S.phase==='play'&&S.turn===me&&link==='on';
+  const fresh=S.last?.idx;
+  const tiles=S.opened.map((o,i)=>{
+    if(o&&K[o.k])return `<div class="t open${i===fresh?' fresh':''}" style="--c:${COL[o.by]};--kc:${K[o.k].c}"><div><div class="k">${K[o.k].t}</div><div class="w">${esc(name(o.by))}</div></div></div>`;
+    return `<button class="t${myTurn?' live':''}" data-t="${i}" aria-label="Envelope ${i+1}" ${myTurn?'':'tabindex="-1"'}><span class="seal">?</span></button>`;
+  }).join('');
+  const left=Math.max(0,MAXP-S.opened.filter(x=>x).length);
+  const msg=S.phase==='over'?'':`<div class="msg">${S.turn===me?'Your turn: pick an envelope':`Waiting for ${esc(name(S.turn))}…`}<div class="note">${left} of ${MAXP} picks left</div></div>`;
+  return msg+`<div class="board">${tiles}</div>`;
+}
+
+// ---------- weigh-in ----------
+let weighKey=null, weighWait=false, wm=null;
+const STR='<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 0L3 100M50 0L97 100" stroke="#ffd23f" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/></svg>';
+function weighIn(){
+  const key=S.g+':'+S.seq;
+  if(weighKey===key)return;
+  weighKey=key;wm=[...S.money];
+  const bills=v=>v<=0?0:Math.max(1,Math.min(13,Math.round(1+Math.log2(v/25+1)*2)));
+  const pan=(i,side)=>`<div class="pan ${side}" style="--c:${COL[i]}">${STR}<div class="tray"></div><div class="stack">${'<i></i>'.repeat(bills(wm[i]))}</div><div class="lbl">${esc(name(i))}<b>${money(wm[i])}</b></div></div>`;
+  const w=$('weigh');
+  w.classList.remove('go');
+  w.innerHTML=`<h2>The weigh-in</h2><p class="note" style="margin:0">Both stacks go on the scale. Heaviest pile wins.</p><div class="scale"><div class="post"></div><div class="beam" id="beam">${pan(0,'l')}${pan(1,'r')}<div class="pivot"></div></div></div><div class="verdict" id="verdict"></div>`;
+  w.hidden=false;
+  if($('over').classList.contains('show'))weighWait=true;else runWeigh();
+}
+function runWeigh(){
+  weighWait=false;
+  const m=wm, w=m[0]===m[1]?-1:m[0]>m[1]?0:1;
+  const th=Math.max(-18,Math.min(18,(m[1]-m[0])/Math.max(1,m[0]+m[1])*36));
+  const go=()=>$('weigh').classList.add('go');
+  const tilt=()=>$('beam')?.style.setProperty('--a',th.toFixed(1)+'deg');
+  const verdict=()=>{const v=$('verdict');if(!v)return;v.innerHTML=`<h2 ${w>=0?`style="color:${COL[w]}"`:''}>${w<0?"Perfectly balanced. It's a draw!":esc(name(w))+' wins by '+money(Math.abs(m[0]-m[1]))+'!'}</h2><button id="go">Play again</button>`};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){go();tilt();verdict();return}
+  requestAnimationFrame(()=>requestAnimationFrame(go));
+  setTimeout(tilt,1500);setTimeout(verdict,3300);
+}
+function showReveal(L){
+  const k=K[L.k];if(!k)return;
+  $('card').innerHTML=`<p>${esc(name(L.by))} opened…</p><div class="big">${k.t}</div><p>${esc(L.msg)}</p>
+   <p class="note" style="color:#5a1420">${esc(name(0))} ${money(L.after[0])} · ${esc(name(1))} ${money(L.after[1])}</p><button id="ok">OK</button>`;
+  $('over').classList.add('show');$('ok').focus();
+}
+$('over').addEventListener('click',e=>{if(e.target.id==='ok'||e.target.id==='over'){$('over').classList.remove('show');if(weighWait)runWeigh()}});
+
+// ---------- buttons ----------
+let resetArmed=false;
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  const id=t.id;
+  if(id==='hostBtn'||id==='joinBtn'){
+    if(!myName()){err='';$('nm').focus();$('nm').placeholder='Type your name first';return}
+    if(typeof Peer==='undefined'){alert('The game could not load. Reload the page.');return}
+    if(id==='hostBtn'){const a='abcdefghjkmnpqrstuvwxyz23456789';let c='';for(let i=0;i<6;i++)c+=a[Math.floor(Math.random()*a.length)];startHost(c,null)}
+    else startGuest(hashCode());
+  }
+  else if(id==='copy'){const u=$('url');u.select();(navigator.clipboard?navigator.clipboard.writeText(u.value):Promise.reject()).then(()=>{t.textContent='Copied!'},()=>{try{document.execCommand('copy');t.textContent='Copied!'}catch(x){}})}
+  else if(id==='shareBtn')navigator.share({title:'Cash Grab',text:'Come play Cash Grab with me',url:gameUrl()}).catch(()=>{});
+  else if(id==='go')doAct({type:'start'});
+  else if(id==='again')doAct({type:'again'});
+  else if(id==='begin')doAct({type:'begin'});
+  else if(t.dataset.hand)doAct({type:'hand',h:t.dataset.hand});
+  else if(t.dataset.t!==undefined){if(S&&S.phase==='play'&&S.turn===me)doAct({type:'open',i:+t.dataset.t})}
+  else if(id==='reset'){
+    if(!resetArmed){resetArmed=true;t.textContent='Tap again to restart';setTimeout(()=>{resetArmed=false;t.textContent='Restart the game'},4000);return}
+    resetArmed=false;t.textContent='Restart the game';doAct({type:'reset'});
+  }
+  else if(id==='leave')leaveTable();
+});
+
+// ---------- start up ----------
+{
+  const h=hashCode(), saved=ls.get('cg-host');
+  if(h&&saved&&saved.code===h){startHost(h,saved.S)}            // host opened their own link
+  else if(h&&myName()&&ls.get('cg-guest')===h){startGuest(h)}   // guest coming back
+  else if(!h&&saved&&saved.code&&saved.S){startHost(saved.code,saved.S)}  // host reloaded
+  else render();
+}
+}
+</script>
+</body>
+</html>
